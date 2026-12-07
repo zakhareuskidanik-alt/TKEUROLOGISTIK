@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Учёт рейсов</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f2f4f8; margin: 0; padding: 16px; color: #1c1e21; }
+  .card { background: #fff; border-radius: 16px; padding: 20px; max-width: 480px; margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  h2 { margin-top: 0; font-size: 20px; text-align: center; }
+  .btn { display: block; width: 100%; padding: 14px; margin: 10px 0; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; background: #2481cc; color: #fff; text-align: center; }
+  .btn:active { opacity: 0.85; }
+  .btn-sec { background: #e4e6eb; color: #050505; }
+  .btn-green { background: #28a745; }
+  .btn-orange { background: #f39c12; }
+  .btn-red { background: #dc3545; }
+  label { display: block; margin-top: 12px; font-weight: 600; font-size: 14px; }
+  input, textarea, select { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 6px; border: 1px solid #ccd0d5; border-radius: 10px; font-size: 16px; }
+  .hidden { display: none; }
+  .status { text-align: center; padding: 12px; border-radius: 10px; background: #e8f0fe; color: #1a73e8; margin-top: 12px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="screen-reg" class="hidden">
+    <h2>👋 Вход для водителя</h2>
+    <label>🔑 Код доступа:</label>
+    <input type="text" id="reg-code" placeholder="Например: DRV-1047" style="text-transform: uppercase;">
+    <label>👤 Введите ваши Имя и Фамилию:</label>
+    <input type="text" id="reg-name" placeholder="Например: Иван Иванов">
+    <button class="btn btn-green" onclick="startWork()">Начать работу</button>
+  </div>
+  <div id="screen-main" class="hidden">
+    <h2 id="welcome-title">Меню водителя</h2>
+    <button class="btn" onclick="showScreen('screen-trip')">📄 Отчёт по рейсу</button>
+    <button class="btn btn-orange" onclick="showScreen('screen-repair')">🔧 Заявка на ремонт</button>
+    <button class="btn btn-sec" onclick="resetProfile()" style="margin-top:24px;font-size:14px;">👤 Сменить водителя</button>
+  </div>
+  <div id="screen-trip" class="hidden">
+    <h2>📄 Отчёт по рейсу</h2>
+    <button class="btn btn-green" onclick="showScreen('screen-start')">▶️ Начать рейс</button>
+    <button class="btn" onclick="showScreen('screen-cont')">⏸ Продолжить рейс</button>
+    <button class="btn btn-red" onclick="showScreen('screen-end')">🏁 Завершить рейс</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-main')">🏠 Домой</button>
+  </div>
+  <div id="screen-cont" class="hidden">
+    <h2>⏸ Продолжить рейс</h2>
+    <button class="btn" onclick="showScreen('screen-load')">📦 Погрузка</button>
+    <button class="btn" onclick="showScreen('screen-fuel')">⛽ Заправка</button>
+    <button class="btn" onclick="showScreen('screen-unload')">📤 Выгрузка</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-trip')">⬅️ Назад к этапам рейса</button>
+  </div>
+  <div id="screen-start" class="hidden">
+    <h2>▶️ Начать рейс</h2>
+    <label>🚛 Номер тягача:</label><input type="text" id="st-truck">
+    <label>🛣 Пробег:</label><input type="number" id="st-mil">
+    <label>⛽ Топливо в баке (л):</label><input type="number" id="st-fuel">
+    <label>📸 Фото тягача (минимум 2 шт.):</label><input type="file" id="st-t-pics" accept="image/*" multiple>
+    <label>🚚 Номер полуприцепа:</label><input type="text" id="st-trailer">
+    <label>📸 Фото прицепа (минимум 2 шт.):</label><input type="file" id="st-tr-pics" accept="image/*" multiple>
+    <button class="btn btn-green" onclick="submitStart()">Отправить отчёт</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-trip')">Отмена</button>
+  </div>
+  <div id="screen-load" class="hidden">
+    <h2>📦 Погрузка</h2>
+    <label>🏙 Город:</label><input type="text" id="ld-city">
+    <label>🛣 Пробег:</label><input type="number" id="ld-mil">
+    <label>📸 Фото груза (необязательно):</label><input type="file" id="ld-cargo" accept="image/*">
+    <label>📄 Фото ЦМР (необязательно):</label><input type="file" id="ld-cmr" accept="image/*">
+    <label>⚖️ Вес груза:</label><input type="text" id="ld-weight">
+    <button class="btn" onclick="submitLoad()">Сохранить погрузку</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-cont')">Отмена</button>
+  </div>
+  <div id="screen-fuel" class="hidden">
+    <h2>⛽ Заправка</h2>
+    <label>⛽ Количество топлива (литров):</label><input type="number" id="fl-liters">
+    <label>💳 Чем оплата?</label>
+    <select id="fl-pay">
+      <option value="Топливная карта">💳 Топливная карта</option>
+      <option value="Корпоративная карта">🏢 Корпоративная карта</option>
+      <option value="Личная карта">👤 Личная карта</option>
+      <option value="Наличные">💵 Наличные</option>
+    </select>
+    <button class="btn" onclick="submitFuel()">Сохранить заправку</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-cont')">Отмена</button>
+  </div>
+  <div id="screen-unload" class="hidden">
+    <h2>📤 Выгрузка</h2>
+    <label>🏙 Город:</label><input type="text" id="ul-city">
+    <label>🛣 Пробег:</label><input type="number" id="ul-mil">
+    <label>📄 Фото ЦМР (необязательно):</label><input type="file" id="ul-cmr" accept="image/*">
+    <button class="btn" onclick="submitUnload()">Сохранить выгрузку</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-trip')">Отмена</button>
+  </div>
+  <div id="screen-end" class="hidden">
+    <h2>🏁 Завершить рейс</h2>
+    <label>🛣 Конечный пробег:</label><input type="number" id="en-mil">
+    <label>⛽ Остаток топлива в баке (л):</label><input type="number" id="en-fuel">
+    <button class="btn btn-red" onclick="submitEnd()">Завершить и рассчитать итог</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-trip')">Отмена</button>
+  </div>
+  <div id="screen-repair" class="hidden">
+    <h2>🔧 Заявка на ремонт</h2>
+    <label>🚛 Номер тягача или прицепа:</label><input type="text" id="rp-veh">
+    <label>🛣 Пробег:</label><input type="number" id="rp-mil">
+    <label>🔧 Неисправность:</label><textarea id="rp-issue" rows="3"></textarea>
+    <button class="btn btn-orange" onclick="submitRepair()">Отправить заявку</button>
+    <button class="btn btn-sec" onclick="showScreen('screen-main')">Отмена</button>
+  </div>
+  <div id="loader" class="status hidden">⏳ Отправка данных в таблицу...</div>
+</div>
+<script>
+const CONFIG = {
+  GOOGLE_SHEET_URL: "https://docs.google.com/spreadsheets/d/19EtLco9ihF8QHTFqz8hFh6T-Kgzfxcoz-xXqBfHvgJ0/edit?gid=0#gid=0",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzkZjhZ1fStXUn-lnSvwQSV95ofiJ0jjSSww2C2mfrpYYawFGIRn82tfKEaDagUhnN2zQ/exec"
+};
+const VALID_CODES = ["DRV-1047","DRV-1392","DRV-1758","DRV-2084","DRV-2419","DRV-2763","DRV-3105","DRV-3491","DRV-3826","DRV-4150","DRV-4582","DRV-4917","DRV-5264","DRV-5608","DRV-5931","DRV-6275","DRV-6619","DRV-6942","DRV-7380","DRV-7714","DRV-8059","DRV-8396","DRV-8721","DRV-9065","DRV-9418","DRV-9753","DRV-1834","DRV-4629","DRV-7195","DRV-8540"];
+const BLOCKED_CODES = [""];
+
+const $ = id => document.getElementById(id);
+const isCodeAllowed = c => c && !BLOCKED_CODES.filter(Boolean).map(x => x.toUpperCase()).includes(c.toUpperCase()) && VALID_CODES.includes(c.toUpperCase());
+const showScreen = id => { document.querySelectorAll('.card > div').forEach(el => { if (el.id !== 'loader') el.classList.add('hidden'); }); $(id).classList.remove('hidden'); };
+const setLoading = show => $('loader').classList.toggle('hidden', !show);
+const nowStr = () => { const d = new Date(); return d.toLocaleDateString('ru-RU') + " " + d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}); };
+
+function compressImage(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'), s = Math.min(1, 900 / img.width);
+        c.width = img.width * s; c.height = img.height * s;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+async function sendToSheet(driver, row, photos = null, headers = null) {
+  setLoading(true);
+  try {
+    await fetch(CONFIG.SCRIPT_URL, { method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({ url: CONFIG.GOOGLE_SHEET_URL, driver, row, photos: photos || [], headers }) });
+  } finally { setLoading(false); }
+}
+
+window.onload = () => {
+  const name = localStorage.getItem("drv_name"), code = localStorage.getItem("drv_code");
+  if (name && code && isCodeAllowed(code)) { $('welcome-title').textContent = "👋 " + name; showScreen("screen-main"); }
+  else { localStorage.removeItem("drv_name"); localStorage.removeItem("drv_code"); showScreen("screen-reg"); }
+};
+
+async function startWork() {
+  const code = $('reg-code').value.trim().toUpperCase(), name = $('reg-name').value.trim();
+  if (!code) return alert("Введите код доступа!");
+  if (BLOCKED_CODES.filter(Boolean).map(x => x.toUpperCase()).includes(code)) return alert("⛔ Этот код доступа заблокирован!");
+  if (!VALID_CODES.includes(code)) return alert("❌ Неверный код доступа!");
+  if (!name) return alert("Введите Имя и Фамилию!");
+  localStorage.setItem("drv_code", code); localStorage.setItem("drv_name", name);
+  await sendToSheet(name, [nowStr(), "✅ Вход в систему", "-", "-", "-", "-", "-", "-", "-", "-"]);
+  $('welcome-title').textContent = "👋 " + name; showScreen("screen-main");
+}
+
+function resetProfile() {
+  if (confirm("Выйти из текущего профиля водителя?")) { localStorage.clear(); $('reg-code').value = ""; $('reg-name').value = ""; showScreen("screen-reg"); }
+}
+
+async function submitStart() {
+  const truck = $('st-truck').value.trim(), mil = parseFloat($('st-mil').value), fuel = parseFloat($('st-fuel').value), trailer = $('st-trailer').value.trim();
+  const tFiles = $('st-t-pics').files, trFiles = $('st-tr-pics').files;
+  if (!truck || isNaN(mil) || isNaN(fuel) || !trailer) return alert("Заполните все текстовые поля!");
+  if (tFiles.length < 2) return alert("Выберите минимум 2 фото тягача!");
+  if (trFiles.length < 2) return alert("Выберите минимум 2 фото прицепа!");
+  localStorage.setItem("trip_start_mil", mil); localStorage.setItem("trip_start_fuel", fuel); localStorage.setItem("trip_refueled", "0");
+  const pics = [await compressImage(tFiles.item(0)), await compressImage(tFiles.item(1)), await compressImage(trFiles.item(0)), await compressImage(trFiles.item(1))];
+  await sendToSheet(localStorage.getItem("drv_name"), [nowStr(), "▶️ Начало рейса", truck, trailer, "-", mil, fuel, "-", "-", "-"], pics);
+  alert("🎉 Начало рейса записано в таблицу!"); showScreen("screen-trip");
+}
+
+async function submitLoad() {
+  const city = $('ld-city').value.trim(), mil = $('ld-mil').value.trim(), weight = $('ld-weight').value.trim();
+  const cFile = $('ld-cargo').files.item(0), cmrFile = $('ld-cmr').files.item(0);
+  if (!city || !mil || !weight) return alert("Заполните город, пробег и вес груза!");
+  const pics = [""]; pics.pop();
+  if (cFile) pics.push(await compressImage(cFile));
+  if (cmrFile) pics.push(await compressImage(cmrFile));
+  await sendToSheet(localStorage.getItem("drv_name"), [nowStr(), "📦 Погрузка", "-", "-", city, mil, "-", "-", weight, "-"], pics);
+  alert("✅ Погрузка записана!"); showScreen("screen-cont");
+}
+
+async function submitFuel() {
+  const liters = parseFloat($('fl-liters').value), pay = $('fl-pay').value;
+  if (isNaN(liters)) return alert("Введите количество литров!");
+  localStorage.setItem("trip_refueled", (parseFloat(localStorage.getItem("trip_refueled") || "0") + liters).toString());
+  await sendToSheet(localStorage.getItem("drv_name"), [nowStr(), "⛽ Заправка", "-", "-", "-", "-", liters, pay, "-", "-"]);
+  alert("✅ Заправка записана!"); showScreen("screen-cont");
+}
+
+async function submitUnload() {
+  const city = $('ul-city').value.trim(), mil = $('ul-mil').value.trim(), cmrFile = $('ul-cmr').files.item(0);
+  if (!city || !mil) return alert("Заполните город и пробег!");
+  const pics = [""]; pics.pop();
+  if (cmrFile) pics.push(await compressImage(cmrFile));
+  await sendToSheet(localStorage.getItem("drv_name"), [nowStr(), "📤 Выгрузка", "-", "-", city, mil, "-", "-", "-", "-"], pics);
+  alert("✅ Выгрузка записана!"); showScreen("screen-trip");
+}
+
+async function submitEnd() {
+  const endMil = parseFloat($('en-mil').value), endFuel = parseFloat($('en-fuel').value);
+  if (isNaN(endMil) || isNaN(endFuel)) return alert("Введите конечный пробег и остаток топлива!");
+  const name = localStorage.getItem("drv_name");
+  await sendToSheet(name, [nowStr(), "🏁 Завершение рейса", "-", "-", "-", endMil, endFuel, "-", "-", "-"]);
+  const stMil = parseFloat(localStorage.getItem("trip_start_mil")), stFuel = parseFloat(localStorage.getItem("trip_start_fuel")), ref = parseFloat(localStorage.getItem("trip_refueled") || "0");
+  const totalKm = !isNaN(stMil) ? (endMil - stMil) + " км" : "Нет старта";
+  const spentFuel = !isNaN(stFuel) ? `Расход: ${stFuel + ref - endFuel} л (заправлено: ${ref} л)` : "Нет старта";
+  await sendToSheet(name, [nowStr(), "📊 ИТОГ ЗА РЕЙС", "-", "-", "-", totalKm, spentFuel, "-", "-", "-"]);
+  localStorage.removeItem("trip_start_mil"); localStorage.removeItem("trip_start_fuel"); localStorage.removeItem("trip_refueled");
+  alert(`🏁 Рейс завершён!\n🛣 Пробег: ${totalKm}\n⛽ Топливо: ${spentFuel}`); showScreen("screen-main");
+}
+
+async function submitRepair() {
+  const veh = $('rp-veh').value.trim(), mil = $('rp-mil').value.trim(), issue = $('rp-issue').value.trim();
+  if (!veh || !mil || !issue) return alert("Заполните все поля заявки на ремонт!");
+  const headers = ["Дата и время", "Водитель", "Номер тягача / прицепа", "Пробег", "Неисправность"];
+  await sendToSheet("🔧 Заявки на ремонт", [nowStr(), localStorage.getItem("drv_name"), veh, mil, issue], null, headers);
+  alert("✅ Заявка на ремонт записана в отдельный лист!"); showScreen("screen-main");
+}
+</script>
+</body>
+</html>
